@@ -5,7 +5,7 @@
 <title>聖嚴師父自在語早安圖（AI 生圖版）</title>
 <meta name="claude:search" content="用 AI 生成背景圖或上傳照片，自動疊上每日不同的自在語，產生可分享的早安圖。可選畫面風格、4:5 或正方形比例、構圖位置、文字高度與顏色。類似早安圖製作器、語錄圖產生器。">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital@1&family=LXGW+WenKai+TC&family=Noto+Serif+TC:wght@500;600;700&display=swap">
 <style>
 [hidden]{display:none!important}
 :root{--bg:#f7f3ee;--fg:#2b2622;--mut:#7a6f66;--card:#fff;--line:#e2d9cf;--ac:#b5705a;--acfg:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -84,6 +84,15 @@ input[type=password],input[type=text]{width:100%;font:inherit;font-size:16px;col
     </div>
     <select id="vol" aria-label="選擇集數"><option value="0">全部</option><option value="1">第一集</option><option value="2">第二集</option><option value="3">第三集</option><option value="4">第四集</option><option value="5">自訂與未分集</option></select>
     <select id="qsel" aria-label="選擇語錄" style="margin-top:8px"></select>
+    <label>版面
+      <select id="lay"><option value="v">直書</option><option value="h">橫書</option><option value="c">留白卡片（上圖下文）</option></select>
+    </label>
+    <label>字體
+      <select id="face"><option value="ming">明體</option><option value="kai">楷體</option></select>
+    </label>
+    <label>字級
+      <select id="size"><option value="0.82">小</option><option value="1" selected>標準</option><option value="1.2">大</option></select>
+    </label>
     <label>比例
       <select id="ratio"><option value="p">直式 4:5</option><option value="sq">正方形 1:1</option></select>
     </label>
@@ -92,7 +101,8 @@ input[type=password],input[type=text]{width:100%;font:inherit;font-size:16px;col
     </label>
     <label><input type="checkbox" id="en" checked> 顯示英文（有官方英譯的才會顯示）</label>
     <label><input type="checkbox" id="auto" checked> 自動找空白處放文字</label>
-    <label>文字高度（關閉自動時使用）<input type="range" id="ty" min="0" max="100" value="8"></label>
+    <label>文字上下（關閉自動時使用）<input type="range" id="ty" min="0" max="100" value="8"></label>
+    <label>文字左右（關閉自動時使用）<input type="range" id="tx" min="0" max="100" value="100"></label>
     <label>構圖左右<input type="range" id="fx" min="0" max="100" value="50"></label>
     <label>構圖上下<input type="range" id="fy" min="0" max="100" value="50"></label>
   </div>
@@ -332,7 +342,6 @@ function all(){var a=Q.concat(custom);return vol==="0"?a:a.filter(function(x){re
 function $(id){return document.getElementById(id)}
 function dayIdx(){var d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)}
 var qi=dayIdx()%all().length, img=null, blob=null, url=null, loaded={};
-var FONT=function(s,w){return (w||"700")+" "+s+"px \"Noto Serif TC\",\"Songti TC\",\"PMingLiU\",\"Noto Serif CJK TC\",serif"};
 
 function fillSel(){
   var s=$("qsel");s.innerHTML="";
@@ -347,26 +356,7 @@ function wrapEn(g,t,maxW){
   if(cur)lines.push(cur);return lines;
 }
 function sw(g,t,sp){return g.measureText(t).width+sp*(Math.max(t.length,1)-1)}
-function spaced(g,t,cx,y,sp){
-  var x=cx-sw(g,t,sp)/2;g.textAlign="left";
-  for(var i=0;i<t.length;i++){g.fillText(t[i],x,y);x+=g.measureText(t[i]).width+sp}
-}
 
-function scan(g,W,H,bh){
-  var k=8,w=Math.round(W/k),h=Math.round(H/k),t=document.createElement("canvas");t.width=w;t.height=h;
-  var u=t.getContext("2d");u.drawImage(g.canvas,0,0,w,h);
-  var d=u.getImageData(0,0,w,h).data,L=new Float32Array(w*h),G=new Float32Array(w*h),i,x,y,p;
-  for(i=0;i<w*h;i++)L[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
-  for(y=1;y<h-1;y++)for(x=1;x<w-1;x++){p=y*w+x;G[p]=Math.abs(L[p+1]-L[p-1])+Math.abs(L[p+w]-L[p-w])}
-  var rows=Math.min(h,Math.ceil((bh+60)/k)),xa=Math.round(w*.08),xb=Math.round(w*.92),best=1e9,by=0,bl=128;
-  for(y=0;y<=h-rows;y++){
-    var sg=0,sl=0,sq=0,n=0;
-    for(var r=y;r<y+rows;r++)for(x=xa;x<xb;x++){p=r*w+x;sg+=G[p];sl+=L[p];sq+=L[p]*L[p];n++}
-    var m=sl/n,sd=Math.sqrt(Math.max(0,sq/n-m*m)),sc=sg/n+.35*sd+(y/h)*6;
-    if(sc<best){best=sc;by=y;bl=m}
-  }
-  return {y:Math.max(30,by*k),l:bl};
-}
 function pickNew(){
   var a=all(),u=[],c=[];
   try{u=JSON.parse(localStorage.getItem("zzy-used")||"[]")}catch(e){}
@@ -376,47 +366,200 @@ function pickNew(){
   try{localStorage.setItem("zzy-used",JSON.stringify(u))}catch(e){}
   return i;
 }
+// ---------- 圖上文字排版 ----------
+var INK="#2b241e",PAPER="#fffaf1",SEAL="#a63d2f";
+var FAMS={ming:"\"Noto Serif TC\",\"Songti TC\",\"PMingLiU\",\"Noto Serif CJK TC\",serif",kai:"\"LXGW WenKai TC\",\"BiauKai\",\"DFKai-SB\",\"Noto Serif TC\",serif"};
+function F(s,w){var k=$("face").value;return (k==="kai"?"400":(w||"600"))+" "+s+"px "+FAMS[k]}
+var EN=function(s){return "italic 400 "+s+"px \"EB Garamond\",Georgia,\"Times New Roman\",serif"};
+
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function noShadow(g){g.shadowColor="transparent";g.shadowBlur=0;g.shadowOffsetY=0}
+// 把一句話依標點斷句；太長的再依詞語平均折行。行末逗號、句號省略，留白代替標點
+function words(t){
+  if(window.Intl&&Intl.Segmenter){try{return Array.from(new Intl.Segmenter("zh-Hant",{granularity:"word"}).segment(t),function(x){return x.segment})}catch(e){}}
+  return t.split("");
+}
+// 人工指定的斷行位置（|），避免把詞語拆開
+var BR=["那就是|盡心、盡力|盡責、盡份","認知人生|不如意事十常八九","是不求果報|及回饋的清淨心","與其爭取|不可能得到的東西","把不如意的事|當成是有意思的體驗","首先要跟|內在的自我和平相處","以奉獻他人|為成就自己的最佳方法","當你體認到|自己的智慧不足時"],BRM={};
+BR.forEach(function(x){BRM[x.replace(/\|/g,"").replace(/、/g,"")]=x.split("|")});
+function fold(t,max){
+  var fix=BRM[t.replace(/、/g,"")];
+  if(fix&&t.length>8)return fix;
+  if(t.length>8&&t.indexOf("、")>0){ // 並列詞語：在頓號處分行
+    var o=[],c="";
+    t.split("、").forEach(function(w){if(c&&(c+"、"+w).length>7){o.push(c);c=w}else c=c?c+"、"+w:w});
+    o.push(c);return o.reduce(function(a,l){return a.concat(l===t?[l]:fold(l,max))},[]);
+  }
+  if(t.length<=max)return [t];
+  var n=Math.ceil(t.length/max),goal=t.length/n,out=[],cur="",ws=words(t);
+  ws.forEach(function(w,i){
+    var closer=/^[、」』）！？的地得了]/.test(w),next=cur+w;
+    if(cur&&!closer&&out.length<n-1&&(next.length>max||Math.abs(cur.length-goal)<=Math.abs(next.length-goal))){out.push(cur);cur=w}
+    else cur=next;
+  });
+  if(cur)out.push(cur);
+  return out.map(function(l){return l.replace(/、$/,"")});
+}
+function phrases(t,max){
+  var out=[];
+  t.replace(/([，；。：！？])(?=[^」』）]|$)/g,"$1\n").split("\n").forEach(function(l){
+    l=l.trim().replace(/[，；。：]$/,"");
+    if(l)out=out.concat(fold(l,max));
+  });
+  return out;
+}
+// 直書：引號、破折號換成直排字形
+var VF={"「":"﹁","」":"﹂","『":"﹃","』":"﹄"};
+function vline(g,t,cx,y,s,step){
+  g.textAlign="center";g.textBaseline="middle";
+  Array.from(t).forEach(function(ch,i){
+    var yy=y+i*step+s/2;
+    if(/[—…（）()《》〈〉～\-]/.test(ch)){g.save();g.translate(cx,yy);g.rotate(Math.PI/2);g.fillText(ch,0,0);g.restore()}
+    else g.fillText(VF[ch]||ch,cx,yy);
+  });
+}
+function vlen(t,s,step){return (Array.from(t).length-1)*step+s}
+function hline(g,t,x,y,sp,align){
+  var w=sw(g,t,sp);if(align==="center")x-=w/2;else if(align==="right")x-=w;
+  g.textAlign="left";g.textBaseline="alphabetic";
+  Array.from(t).forEach(function(ch){g.fillText(ch,x,y);x+=g.measureText(ch).width+sp});
+  return w;
+}
+// 朱紅小印「早安」
+function seal(g,x,y,s){
+  noShadow(g);g.fillStyle=SEAL;rr(g,x,y,s,s*1.62,s*.14);g.fill();
+  g.strokeStyle="rgba(255,250,241,.55)";g.lineWidth=Math.max(1.5,s*.022);rr(g,x+s*.08,y+s*.08,s*.84,s*1.46,s*.08);g.stroke();
+  g.fillStyle=PAPER;g.font=F(Math.round(s*.6),"600");g.textAlign="center";g.textBaseline="middle";
+  g.fillText("早",x+s/2,y+s*.49);g.fillText("安",x+s/2,y+s*1.15);
+}
+
+// 找出最安靜的一塊（bw×bh）放文字。xs：可選的左緣位置
+function calm(g,W,H,bw,bh,xs,m){
+  var k=10,w=Math.round(W/k),h=Math.round(H/k),t=document.createElement("canvas");t.width=w;t.height=h;
+  var u=t.getContext("2d",{willReadFrequently:true});u.drawImage(g.canvas,0,0,w,h);
+  var d=u.getImageData(0,0,w,h).data,N=w+1,A=new Float64Array(N*(h+1)),B=new Float64Array(N*(h+1)),C=new Float64Array(N*(h+1)),L=new Float32Array(w*h),x,y,p;
+  for(p=0;p<w*h;p++)L[p]=.299*d[p*4]+.587*d[p*4+1]+.114*d[p*4+2];
+  for(y=0;y<h;y++)for(x=0;x<w;x++){
+    p=y*w+x;var e=(x&&y)?Math.abs(L[p]-L[p-1])+Math.abs(L[p]-L[p-w]):0,q=(y+1)*N+x+1;
+    A[q]=L[p]+A[q-1]+A[q-N]-A[q-N-1];B[q]=L[p]*L[p]+B[q-1]+B[q-N]-B[q-N-1];C[q]=e+C[q-1]+C[q-N]-C[q-N-1];
+  }
+  function sum(S,x0,y0,x1,y1){return S[y1*N+x1]-S[y0*N+x1]-S[y1*N+x0]+S[y0*N+x0]}
+  function look(px,py){
+    var x0=Math.max(0,Math.round(px/k)),y0=Math.max(0,Math.round(py/k)),x1=Math.min(w,Math.round((px+bw)/k)),y1=Math.min(h,Math.round((py+bh)/k)),n=Math.max(1,(x1-x0)*(y1-y0));
+    var mean=sum(A,x0,y0,x1,y1)/n;
+    return {x:px,y:py,l:mean,sd:Math.sqrt(Math.max(0,sum(B,x0,y0,x1,y1)/n-mean*mean)),e:sum(C,x0,y0,x1,y1)/n};
+  }
+  var best=null,bs=1e9;
+  xs.forEach(function(px,i){
+    for(var py=m;py<=Math.max(m,H-m-bh);py+=20){
+      var r=look(px,py),s=r.e*1.6+r.sd*.75+(py/H)*24+i*1.5+(r.l>90&&r.l<165?(38-Math.abs(r.l-128))*.12:0);
+      if(s<bs){bs=s;best=r}
+    }
+  });
+  best.look=look;return best;
+}
+// 需要時才在文字後面鋪一層沒有邊界的柔光，亮度剛好夠讀
+function veil(g,b,bw,bh,dark){
+  var need=dark?Math.max(0,(205-b.l)/205):Math.max(0,(b.l-70)/185);
+  var al=Math.min(.66,need*.8+Math.min(.28,b.sd/170+b.e/90));
+  if(al<.06)return;
+  var c=dark?"255,248,236":"24,22,26",px=bw*.5+260,py=bh*.5+240;
+  g.save();g.translate(b.x+bw/2,b.y+bh/2);g.scale(px,py);
+  var r=g.createRadialGradient(0,0,0,0,0,1);
+  [[0,1],[.45,.94],[.65,.7],[.82,.32],[.93,.09],[1,0]].forEach(function(s){r.addColorStop(s[0],"rgba("+c+","+(al*s[1]).toFixed(3)+")")});
+  g.fillStyle=r;g.fillRect(-1,-1,2,2);g.restore();
+}
+function ink(g,dark){
+  g.fillStyle=dark?INK:PAPER;
+  g.shadowColor=dark?"rgba(255,250,240,.55)":"rgba(0,0,0,.38)";g.shadowBlur=dark?10:16;g.shadowOffsetY=dark?0:1;
+}
+function isDark(l){var t=$("tone").value;return t==="auto"?l>132:t==="dark"}
+var BY="聖嚴法師 108自在語";
+
+// 直書
+function drawV(g,W,H,q,en,k){
+  var m=84,capH=H-m*2-(en.length?en.length*40+50:0),cols=phrases(q[0],H>W?11:10);
+  var long=Math.max.apply(null,cols.map(function(c){return Array.from(c).length}));
+  var s=Math.floor(Math.min(78*k,capH/(long*1.16),(W-m*2-90)/(cols.length*1.72+.4)));
+  var step=s*1.16,pitch=s*1.72,qw=(cols.length-1)*pitch+s,qh=vlen(cols.reduce(function(a,b){return a.length>=b.length?a:b}),s,step);
+  var side=Math.round(s*.95)+58,bw=qw+side,bh=Math.max(qh,470);
+  var xs=[W-m-bw,m,(W-bw)/2],b=calm(g,W,H-(en.length?en.length*40+50:0),bw,bh,xs,m);
+  if(!$("auto").checked)b=b.look(m+(W-m*2-bw)*$("tx").value/100,m+(capH-bh)*$("ty").value/100);
+  var dark=isDark(b.l);veil(g,b,bw,bh,dark);ink(g,dark);
+  g.font=F(s);var x=b.x+bw-s/2;
+  cols.forEach(function(c){vline(g,c,x,b.y,s,step);x-=pitch});
+  // 落款：細線、出處、朱印
+  var lx=b.x+31,ss=62,sy=b.y+bh-ss*1.62;
+  var by="聖嚴法師　一〇八自在語";g.font=F(27,"600");var bl=vlen(by,27,32);
+  vline(g,by,lx,sy-26-bl,27,32);
+  seal(g,lx-ss/2,sy,ss);
+  return {en:"bottom"};
+}
+// 橫書
+function drawH(g,W,H,q,en,k){
+  var m=96,lines=phrases(q[0],13),s=74*k;
+  g.font=F(100);var mx=Math.max.apply(null,lines.map(function(l){return sw(g,l,9)}));
+  s=Math.floor(Math.min(s,100*(W-m*2)/mx,(H*.56)/(lines.length*1.62)));
+  var lh=s*1.62,gs=Math.round(46*Math.max(1,k*.95)),top=gs+58,enH=en.length?en.length*40+26:0,by=78;
+  g.font=F(s);var tw=Math.max.apply(null,lines.map(function(l){return sw(g,l,s*.09)}));
+  var bw=Math.max(tw,360),bh=top+lines.length*lh+enH+by;
+  var b=calm(g,W,H,bw,bh,[(W-bw)/2],80);
+  if(!$("auto").checked)b=b.look(m+(W-m*2-bw)*$("tx").value/100,80+(H-160-bh)*$("ty").value/100);
+  var dark=isDark(b.l),cx=b.x+bw/2;veil(g,b,bw,bh,dark);ink(g,dark);
+  // 早安，兩側細線
+  g.font=F(gs,"500");var w=sw(g,"早安",gs*.5);hline(g,"早安",cx,b.y+gs*.88,gs*.5,"center");
+  g.globalAlpha=.6;g.fillRect(cx-w/2-34-90,b.y+gs*.52,90,1.6);g.fillRect(cx+w/2+34,b.y+gs*.52,90,1.6);g.globalAlpha=1;
+  var y=b.y+top+s*.95;g.font=F(s);
+  lines.forEach(function(l){hline(g,l,cx,y,s*.09,"center");y+=lh});
+  y+=-lh+s*.35;
+  if(en.length){y+=44;g.font=EN(33);g.textAlign="center";en.forEach(function(l){g.fillText(l,cx,y);y+=40});y-=30}
+  g.font=F(26,"500");hline(g,BY,cx,y+66,5,"center");
+}
+// 留白卡片：上圖下文，文字完全不壓在照片上
+function drawC(g,W,H,q,en,k,paint){
+  var m=54,lines=phrases(q[0],14),s=60*k;
+  g.font=F(100);var mx=Math.max.apply(null,lines.map(function(l){return sw(g,l,9)}));
+  var enH=en.length?en.length*38+24:0;
+  s=Math.floor(Math.min(s,100*(W-m*2-190)/mx,(H*.44-enH)/(lines.length*1.55)));
+  var lh=s*1.55,th=64+lines.length*lh+enH+96,ih=H-m-th;
+  g.fillStyle="#f7f2e8";g.fillRect(0,0,W,H);
+  paint(m,m,W-m*2,ih-10);
+  noShadow(g);var y=m+ih+54+s*.78;
+  g.fillStyle=INK;g.font=F(s);
+  lines.forEach(function(l){hline(g,l,m+8,y,s*.09,"left");y+=lh});
+  y+=-lh+s*.2;
+  if(en.length){y+=46;g.fillStyle="#6d6258";g.font=EN(31);g.textAlign="left";en.forEach(function(l){g.fillText(l,m+10,y);y+=38});y-=38}
+  g.fillStyle="#7a6e62";g.font=F(25,"500");hline(g,BY,m+10,H-m-6,4,"left");
+  seal(g,W-m-66,H-m-66*1.62,66);
+}
 async function draw(){
   if(!img)return;
-  var q=all()[qi], W=1080, H=$("ratio").value==="sq"?1080:1350;
-  var key=q[0]+"早安聖嚴法師自在語108";
-  if(!loaded[key]){try{await document.fonts.load(FONT(90),key);loaded[key]=1}catch(e){}}
+  var q=all()[qi],W=1080,H=$("ratio").value==="sq"?1080:1350,lay=$("lay").value,k=+$("size").value;
+  var key=q[0]+BY+"早安﹁﹂﹃﹄一〇八",id=$("face").value+key;
+  if(!loaded[id]){try{await Promise.all([document.fonts.load(F(60,"600"),key),document.fonts.load(F(60,"500"),key),document.fonts.load(EN(30),"Aa")]);loaded[id]=1}catch(e){}}
   var c=document.createElement("canvas");c.width=W;c.height=H;var g=c.getContext("2d");
-  var s=Math.max(W/img.width,H/img.height),w=img.width*s,h=img.height*s;
-  g.drawImage(img,-(w-W)*$("fx").value/100,-(h-H)*$("fy").value/100,w,h);
-  var tv=$("tone").value,dark=tv==="dark";
-  var lines=q[0].replace(/([，；。])/g,"$1\n").split("\n").filter(function(x){return x.trim()}).map(function(x){return x.trim()});
-  var maxW=W*0.84, qs=92;
-  g.font=FONT(qs);
-  var mx=Math.max.apply(null,lines.map(function(l){return sw(g,l,qs*0.06)}));
-  if(mx>maxW)qs=Math.max(48,Math.floor(qs*maxW/mx));
-  var en=[];
-  if($("en").checked&&q[1]){g.font="italic 400 32px Georgia,\"Times New Roman\",serif";en=wrapEn(g,q[1],maxW)}
-  var gs=124, qh=qs*1.38, bh=gs*1.15+30+lines.length*qh+(en.length?24+en.length*44:0)+60;
-  var auto=$("auto").checked,y0;
-  if(auto||tv==="auto"){var sc=scan(g,W,H,bh);if(tv==="auto")dark=sc.l>165;y0=auto?sc.y:Math.max(0,(H-bh)*$("ty").value/100)+30}
-  else y0=Math.max(0,(H-bh)*$("ty").value/100)+30;
-  // soft band behind text
-  var gr=g.createLinearGradient(0,y0-70,0,y0+bh+90),a=dark?"255,255,255":"10,20,40",al=dark?.35:.42;
-  gr.addColorStop(0,"rgba("+a+",0)");gr.addColorStop(.25,"rgba("+a+","+al+")");gr.addColorStop(.75,"rgba("+a+","+al+")");gr.addColorStop(1,"rgba("+a+",0)");
-  g.fillStyle=gr;g.fillRect(0,Math.max(0,y0-70),W,bh+160);
-  g.shadowColor=dark?"rgba(255,255,255,.6)":"rgba(0,0,0,.55)";g.shadowBlur=14;g.shadowOffsetY=3;
-  g.fillStyle=dark?"#2b2018":"#fff";g.textBaseline="alphabetic";
-  var y=y0+gs;
-  g.font=FONT(gs);spaced(g,"早安",W/2,y,gs*0.22);
-  y+=gs*0.15+qs*1.2;
-  g.font=FONT(qs);
-  lines.forEach(function(l){spaced(g,l,W/2,y,qs*0.06);y+=qh});
-  if(en.length){
-    y+=0;g.font="italic 400 32px Georgia,\"Times New Roman\",serif";g.textAlign="center";
-    en.forEach(function(l){g.fillText(l,W/2,y);y+=44});
-    y+=6;
+  function paint(x,y,w,h){
+    var s=Math.max(w/img.width,h/img.height),iw=img.width*s,ih=img.height*s;
+    g.save();g.beginPath();g.rect(x,y,w,h);g.clip();
+    g.drawImage(img,x-(iw-w)*$("fx").value/100,y-(ih-h)*$("fy").value/100,iw,ih);g.restore();
   }
-  g.font=FONT(30,"700");spaced(g,"聖嚴法師 108自在語",W/2,y+14,6);
+  var en=[];
+  if($("en").checked&&q[1]){g.font=EN(33);en=wrapEn(g,q[1],lay==="c"?W-280:W-240)}
+  if(lay==="c")drawC(g,W,H,q,en,k,paint);
+  else{
+    paint(0,0,W,H);
+    if(lay==="h")drawH(g,W,H,q,en,k);
+    else{
+      var hh=en.length*40,z=null;
+      if(en.length)z=calm(g,W,H,W-240,hh,[120],H-hh-62);
+      drawV(g,W,H,q,en,k);
+      if(z){var dk=isDark(z.l);veil(g,z,W-240,hh,dk);ink(g,dk);g.font=EN(33);g.textAlign="center";g.textBaseline="alphabetic";en.forEach(function(l,i){g.fillText(l,W/2,H-62-hh+32+i*40)})}
+    }
+  }
   c.toBlob(function(b){
     blob=b;if(url)URL.revokeObjectURL(url);
     url=URL.createObjectURL(b);$("out").src=url;$("dl").href=url;
-  },"image/jpeg",0.92);
+  },"image/jpeg",0.93);
 }
 
 // ---------- AI 生圖（透過 Cloudflare Worker 呼叫 Cloudflare Workers AI） ----------
@@ -452,7 +595,7 @@ function buildPrompt(){
   var ex=$("extra").value.trim();
   if(ex)parts.push("Also include: "+ex+".");
   if($("mood").checked)parts.push("The mood should quietly reflect the meaning of this Chinese saying, without writing it: 「"+q[0]+"」"+(q[1]?" ("+q[1]+")":"")+".");
-  parts.push("Calm, warm, hopeful atmosphere. Keep one large calm, uncluttered area (soft sky, mist or plain background) so text can be placed over it later.");
+  parts.push("Calm, warm, hopeful atmosphere. Composition: place the main subject in the lower third; keep the upper two thirds a calm, uncluttered, evenly toned area (soft sky, mist or plain background) with generous negative space, so text can be placed there later.");
   parts.push("Absolutely no text, letters, characters, calligraphy, watermarks, logos or signatures anywhere in the image. No close-up human faces.");
   return parts.join(" ");
 }
@@ -515,7 +658,7 @@ $("file").onchange=function(e){
   im.src=URL.createObjectURL(f);
   e.target.value="";
 };
-["ratio","tone","en","auto","ty","fx","fy"].forEach(function(id){$(id).oninput=draw});
+["lay","face","size","ratio","tone","en","auto","ty","tx","fx","fy"].forEach(function(id){$(id).oninput=draw});
 $("vol").onchange=function(){vol=this.value;qi=dayIdx()%Math.max(all().length,1);fillSel();draw()};
 $("qsel").onchange=function(){qi=+this.value;fillSel();draw()};
 $("prev").onclick=function(){qi=(qi-1+all().length)%all().length;fillSel();draw()};
