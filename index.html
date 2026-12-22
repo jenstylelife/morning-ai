@@ -52,6 +52,9 @@ input[type=password],input[type=text]{width:100%;font:inherit;font-size:16px;col
     <input type="text" id="extra" placeholder="例如：櫻花、小鳥、海邊">
   </label>
   <label><input type="checkbox" id="mood" checked> 參考語錄意境構圖</label>
+  <label>圖片比例
+    <select id="ratio"><option value="sq">正方形 1:1</option><option value="p">直式 4:5</option></select>
+  </label>
   <label id="codebox" hidden>通關密語
     <input type="password" id="code" autocomplete="off" placeholder="請輸入管理者提供的通關密語">
   </label>
@@ -93,12 +96,10 @@ input[type=password],input[type=text]{width:100%;font:inherit;font-size:16px;col
     <label>字級
       <select id="size"><option value="0.82">小</option><option value="1" selected>標準</option><option value="1.2">大</option></select>
     </label>
-    <label>比例
-      <select id="ratio"><option value="p">直式 4:5</option><option value="sq">正方形 1:1</option></select>
-    </label>
     <label>文字顏色
       <select id="tone"><option value="auto">自動</option><option value="light">白字</option><option value="dark">深色字</option></select>
     </label>
+    <label><input type="checkbox" id="by" checked> 顯示出處「聖嚴法師 108自在語」</label>
     <label><input type="checkbox" id="en" checked> 顯示英文（有官方英譯的才會顯示）</label>
     <label><input type="checkbox" id="auto" checked> 自動找空白處放文字</label>
     <label>文字上下（關閉自動時使用）<input type="range" id="ty" min="0" max="100" value="8"></label>
@@ -482,7 +483,7 @@ function drawV(g,W,H,q,en,k){
   var long=Math.max.apply(null,cols.map(function(c){return Array.from(c).length}));
   var s=Math.floor(Math.min(78*k,capH/(long*1.16),(W-m*2-90)/(cols.length*1.72+.4)));
   var step=s*1.16,pitch=s*1.72,qw=(cols.length-1)*pitch+s,qh=vlen(cols.reduce(function(a,b){return a.length>=b.length?a:b}),s,step);
-  var side=Math.round(s*.95)+58,bw=qw+side,bh=Math.max(qh,470);
+  var side=Math.round(s*.95)+58,bw=qw+side,src=$("by").checked,bh=Math.max(qh,src?470:0);
   var xs=[W-m-bw,m,(W-bw)/2],b=calm(g,W,H-(en.length?en.length*40+50:0),bw,bh,xs,m);
   if(!$("auto").checked)b=b.look(m+(W-m*2-bw)*$("tx").value/100,m+(capH-bh)*$("ty").value/100);
   var dark=isDark(b.l);veil(g,b,bw,bh,dark);ink(g,dark);
@@ -490,8 +491,8 @@ function drawV(g,W,H,q,en,k){
   cols.forEach(function(c){vline(g,c,x,b.y,s,step);x-=pitch});
   // 落款：細線、出處、朱印
   var lx=b.x+31,ss=62,sy=b.y+bh-ss*1.62;
-  var by="聖嚴法師　一〇八自在語";g.font=F(27,"600");var bl=vlen(by,27,32);
-  vline(g,by,lx,sy-26-bl,27,32);
+  if(src){var by="聖嚴法師　一〇八自在語";g.font=F(27,"600");var bl=vlen(by,27,32);
+  vline(g,by,lx,sy-26-bl,27,32)}
   seal(g,lx-ss/2,sy,ss);
   return {en:"bottom"};
 }
@@ -500,7 +501,7 @@ function drawH(g,W,H,q,en,k){
   var m=96,lines=phrases(q[0],13),s=74*k;
   g.font=F(100);var mx=Math.max.apply(null,lines.map(function(l){return sw(g,l,9)}));
   s=Math.floor(Math.min(s,100*(W-m*2)/mx,(H*.56)/(lines.length*1.62)));
-  var lh=s*1.62,gs=Math.round(46*Math.max(1,k*.95)),top=gs+58,enH=en.length?en.length*40+26:0,by=78;
+  var lh=s*1.62,gs=Math.round(46*Math.max(1,k*.95)),top=gs+58,enH=en.length?en.length*40+26:0,src=$("by").checked,by=src?78:0;
   g.font=F(s);var tw=Math.max.apply(null,lines.map(function(l){return sw(g,l,s*.09)}));
   var bw=Math.max(tw,360),bh=top+lines.length*lh+enH+by;
   var b=calm(g,W,H,bw,bh,[(W-bw)/2],80);
@@ -513,7 +514,7 @@ function drawH(g,W,H,q,en,k){
   lines.forEach(function(l){hline(g,l,cx,y,s*.09,"center");y+=lh});
   y+=-lh+s*.35;
   if(en.length){y+=44;g.font=EN(33);g.textAlign="center";en.forEach(function(l){g.fillText(l,cx,y);y+=40});y-=30}
-  g.font=F(26,"500");hline(g,BY,cx,y+66,5,"center");
+  if(src){g.font=F(26,"500");hline(g,BY,cx,y+66,5,"center")}
 }
 // 留白卡片：上圖下文，文字完全不壓在照片上
 function drawC(g,W,H,q,en,k,paint){
@@ -521,7 +522,7 @@ function drawC(g,W,H,q,en,k,paint){
   g.font=F(100);var mx=Math.max.apply(null,lines.map(function(l){return sw(g,l,9)}));
   var enH=en.length?en.length*38+24:0;
   s=Math.floor(Math.min(s,100*(W-m*2-190)/mx,(H*.44-enH)/(lines.length*1.55)));
-  var lh=s*1.55,th=64+lines.length*lh+enH+96,ih=H-m-th;
+  var lh=s*1.55,th=64+lines.length*lh+enH+($("by").checked?96:64),ih=H-m-th;
   g.fillStyle="#f7f2e8";g.fillRect(0,0,W,H);
   paint(m,m,W-m*2,ih-10);
   noShadow(g);var y=m+ih+54+s*.78;
@@ -529,7 +530,7 @@ function drawC(g,W,H,q,en,k,paint){
   lines.forEach(function(l){hline(g,l,m+8,y,s*.09,"left");y+=lh});
   y+=-lh+s*.2;
   if(en.length){y+=46;g.fillStyle="#6d6258";g.font=EN(31);g.textAlign="left";en.forEach(function(l){g.fillText(l,m+10,y);y+=38});y-=38}
-  g.fillStyle="#7a6e62";g.font=F(25,"500");hline(g,BY,m+10,H-m-6,4,"left");
+  if($("by").checked){g.fillStyle="#7a6e62";g.font=F(25,"500");hline(g,BY,m+10,H-m-6,4,"left")}
   seal(g,W-m-66,H-m-66*1.62,66);
 }
 async function draw(){
@@ -658,7 +659,7 @@ $("file").onchange=function(e){
   im.src=URL.createObjectURL(f);
   e.target.value="";
 };
-["lay","face","size","ratio","tone","en","auto","ty","tx","fx","fy"].forEach(function(id){$(id).oninput=draw});
+["lay","face","size","by","ratio","tone","en","auto","ty","tx","fx","fy"].forEach(function(id){$(id).oninput=draw});
 $("vol").onchange=function(){vol=this.value;qi=dayIdx()%Math.max(all().length,1);fillSel();draw()};
 $("qsel").onchange=function(){qi=+this.value;fillSel();draw()};
 $("prev").onclick=function(){qi=(qi-1+all().length)%all().length;fillSel();draw()};
