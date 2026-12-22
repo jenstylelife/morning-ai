@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>聖嚴師父自在語早安圖（AI 生圖版）</title>
+<meta name="claude:search" content="用 AI 生成背景圖或上傳照片，自動疊上每日不同的自在語，產生可分享的早安圖。可選畫面風格、4:5 或正方形比例、構圖位置、文字高度與顏色。類似早安圖製作器、語錄圖產生器。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&display=swap">
+<style>
+:root{--bg:#f7f3ee;--fg:#2b2622;--mut:#7a6f66;--card:#fff;--line:#e2d9cf;--ac:#b5705a;--acfg:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1a18;--fg:#efe7de;--mut:#a39a91;--card:#27231f;--line:#3a342e;--ac:#e0937a;--acfg:#1d1a18}}
+:root[data-theme="dark"]{--bg:#1d1a18;--fg:#efe7de;--mut:#a39a91;--card:#27231f;--line:#3a342e;--ac:#e0937a;--acfg:#1d1a18}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 "Noto Serif TC","Songti TC","PingFang TC",system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:4px 0 2px;font-weight:700}
+.mut{color:var(--mut);font-size:14px;margin:0 0 14px}
+.btn{display:block;width:100%;text-align:center;background:var(--ac);color:var(--acfg);border:0;border-radius:12px;padding:14px;font:inherit;font-weight:700;cursor:pointer}
+.btn.alt{background:transparent;color:var(--fg);border:1px solid var(--line);font-weight:400}
+.row{display:flex;gap:8px;margin:10px 0}
+.row>*{flex:1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:14px 0}
+.card label{display:block;font-size:14px;color:var(--mut);margin-top:8px}
+input[type=range]{width:100%}
+select,textarea{width:100%;font:inherit;font-size:15px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
+#out{display:none;width:100%;border-radius:12px;margin-top:12px}
+#today{font-size:18px;text-align:center;padding:18px 8px;border:1px dashed var(--line);border-radius:12px;margin:12px 0}
+#ctl{display:none}
+.hint{font-size:14px;color:var(--mut);text-align:center;margin:8px 0}
+input[type=password],input[type=text]{width:100%;font:inherit;font-size:16px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px}
+.styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin-top:6px}
+.styles button{font:inherit;font-size:14px;padding:10px 6px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.styles button[aria-pressed=true]{background:var(--ac);color:var(--acfg);border-color:var(--ac)}
+.btn:disabled{opacity:.6;cursor:wait}
+.or{text-align:center;color:var(--mut);font-size:14px;margin:10px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>聖嚴師父自在語早安圖</h1>
+<p class="mut">用 AI 畫一張背景，或上傳自己的照片，自動疊上今天的自在語。</p>
+
+<div id="today"></div>
+
+<div class="card" id="aibox">
+  <b>AI 生成背景（OpenAI）</b>
+  <label>畫面風格</label>
+  <div class="styles" id="styles"></div>
+  <label>想加的畫面細節（選填）
+    <input type="text" id="extra" placeholder="例如：櫻花、小鳥、海邊">
+  </label>
+  <label><input type="checkbox" id="mood" checked> 參考語錄意境構圖</label>
+  <label>品質
+    <select id="quality"><option value="low">快速（便宜）</option><option value="medium" selected>標準</option><option value="high">精緻（較慢較貴）</option></select>
+  </label>
+  <label id="codebox" hidden>通關密語
+    <input type="password" id="code" autocomplete="off" placeholder="請輸入管理者提供的通關密語">
+  </label>
+  <button class="btn" id="gen" style="margin-top:12px">用 AI 生成早安圖</button>
+</div>
+
+<div class="or">或</div>
+<input id="file" type="file" accept="image/*" hidden>
+<button class="btn alt" id="pick">選擇或拍攝照片</button>
+
+<img id="out" alt="早安圖預覽">
+<p class="hint" id="msg"></p>
+
+<div id="ctl">
+  <div class="row">
+    <button class="btn" id="share">分享</button>
+    <a class="btn" id="dl" download="morning.jpg" style="text-decoration:none">下載圖片</a>
+  </div>
+  <div class="row">
+    <button class="btn alt" id="open">在新分頁開啟圖片</button>
+    <button class="btn alt" id="again">換照片</button>
+  </div>
+  <div class="row">
+    <button class="btn alt" id="regen">AI 重畫一張背景</button>
+  </div>
+  <div class="card">
+    <div class="row">
+      <button class="btn alt" id="prev">上一則</button>
+      <button class="btn alt" id="next">下一則</button>
+    </div>
+    <select id="vol" aria-label="選擇集數"><option value="0">全部</option><option value="1">第一集</option><option value="2">第二集</option><option value="3">第三集</option><option value="4">第四集</option><option value="5">自訂與未分集</option></select>
+    <select id="qsel" aria-label="選擇語錄" style="margin-top:8px"></select>
+    <label>比例
+      <select id="ratio"><option value="p">直式 4:5</option><option value="sq">正方形 1:1</option></select>
+    </label>
+    <label>文字顏色
+      <select id="tone"><option value="auto">自動</option><option value="light">白字</option><option value="dark">深色字</option></select>
+    </label>
+    <label><input type="checkbox" id="en" checked> 顯示英文（有官方英譯的才會顯示）</label>
+    <label><input type="checkbox" id="auto" checked> 自動找空白處放文字</label>
+    <label>文字高度（關閉自動時使用）<input type="range" id="ty" min="0" max="100" value="8"></label>
+    <label>構圖左右<input type="range" id="fx" min="0" max="100" value="50"></label>
+    <label>構圖上下<input type="range" id="fy" min="0" max="100" value="50"></label>
+  </div>
+  <details class="card">
+    <summary>匯入四集全文／加入自己的語錄</summary>
+    <label>可直接貼上整份《108自在語》文字（含「第二集」「* 語錄」格式），或一行一則、可用「中文|English」</label>
+    <textarea id="mine" rows="4"></textarea>
+    <button class="btn alt" id="savemine" style="margin-top:8px">儲存</button>
+  </details>
+</div>
+</main>
+
+<script>
+var Q=[
+["需要的不多，想要的太多。","Our needs are few; our wants are many.",1],
+["知恩報恩為先，利人便是利己。","To be grateful and repay kindness is first; to benefit others is to benefit ourselves.",1],
+["盡心盡力第一，不爭你我多少。","Devote wholehearted effort without calculating who does or gains more.",1],
+["慈悲沒有敵人，智慧不起煩惱。","Compassion has no enemies; wisdom, no vexations.",1],
+["忙人時間最多，勤勞健康最好。","",1],
+["布施的人有福，行善的人快樂。","",1],
+["心量要大，自我要小。","",1],
+["用慚愧心看自己，用感恩心看世界。","Look at yourself with contrition; at the world with gratitude.",1],
+["淨化人心，少欲知足，淨化社會，關懷他人。","Purify your mind by curbing desire; refine your community with loving kindness for all.",1],
+["人品等於財富，奉獻等於積蓄。","",1],
+["「精進」不等於拼命，而是努力不懈。","",1],
+["要能放下，才能提起。提放自如，是自在人。","",1],
+["提得起放得下，年年吉祥如意；用智慧種福田，日日都是好日。","",1],
+["話到口邊想一想，講話之前慢半拍。","",1],
+["四安：安心、安身、安家、安業。","",1],
+["四要：需要、想要、能要、該要。","",1],
+["四感：感恩、感謝、感化、感動。","",1],
+["四它：面對它、接受它、處理它、放下它。","",1],
+["四福：知福、惜福、培福、種福。","",1],
+["能要、該要的才要；不能要，不該要的絕對不要。","",1],
+["感恩能使我們成長，報恩能助我們成就。","",1],
+["感謝給我們機會，順境、逆境，皆是恩人。","",1],
+["少批評、多讚美，是避免造口業的好方法。","",1],
+["平常心就是最自在、最愉快的心。","",1],
+["踏實地走一步路，勝過說一百句空洞的漂亮語。","",1],
+["多聽多看少說話，快手快腳慢用錢。","",1],
+["忙而不亂，累而不疲。","",1],
+["忙得快樂，累得歡喜。","",1],
+["「忙」沒關係，不「煩」就好。","",1],
+["工作要趕不要急，身心要鬆不要緊。","",1],
+["隨遇而安，隨緣奉獻。","",1],
+["成功的三部曲是：隨順因緣、把握因緣、創造因緣。","",1],
+["人生的起起落落，都是成長的經驗。","",1],
+["用智慧處理事，以慈悲關懷人。","",1],
+["慈悲心愈重，智慧愈高，煩惱也就愈少。","",1],
+["心隨境轉是凡夫；境隨心轉是聖賢。","",1],
+["大鴨游出大路，小鴨游出小路，不游就沒有路。","",1],
+["山不轉路轉，路不轉人轉，人不轉心轉。","",1],
+["給人方便等於給自己方便。","",1],
+["生命的意義是為了服務，生活的價值是為了奉獻。","",1],
+["人的價值，不在壽命的長短，而在貢獻的大小。","",1],
+["過去已成虛幻，未來尚是夢想，把握現在最重要。","",1],
+["積極人生，謙虛滿分；自我愈大，不安愈多。","",1],
+["擔心，是多餘的折磨；用心，是安全的動力。","",1],
+["只要還有一口呼吸在，就有無限的希望，就是最大的財富。","",1],
+["救苦救難的是菩薩，受苦受難的是大菩薩。","",1],
+["超越生老病苦三原則：活得快樂、病得健康、老得有希望。","",1],
+["愛你的孩子，與其擔心，不如祝福吧！","",1],
+["經常少欲知足的人，才是無虞匱乏的富人。","",1],
+["好話大家說，好事大家做，好運大家轉。","",1],
+["我和人和，心和口和，歡歡喜喜有幸福。","",1],
+["內和外和，因和緣和，平平安安真自在。","",1],
+["自求心安就有平安，關懷他人就有幸福。","",1],
+["奉獻即是修行，安心即是成就。","",1],
+["包容別人時，雙方的問題就解決了。","",1],
+["要做無底的垃圾桶，要學無塵的反射鏡。","",1],
+["煩惱消歸自心就有智慧，利益分享他人便是慈悲。","",1],
+["大的要包容小的，小的要諒解大的。","",1],
+["用奉獻代替爭取，以惜福代替享福。","",2],
+["放不下自己是沒有智慧，放不下他人是沒有慈悲。","",2],
+["少點口舌少是非，多點真誠多平安。","",2],
+["為他人減少煩惱是慈悲，為自己減少煩惱是智慧。","",2],
+["當我們無力幫助他人，至少可以停止傷害別人。","",2],
+["活在當下，不悔惱過去，不擔心未來。","",2],
+["清楚知道自己的「需要」，化解個人欲望的「想要」。","",2],
+["凡事要正面解讀，逆向思考。","",2],
+["成熟的人不在乎過去，聰明的人不懷疑現在，豁達的人不擔心未來。","",2],
+["減輕壓力的好辦法，就是少存一些得失心，多用一點欣賞心。","",2],
+["若能真正放下一切，就能包容一切，擁有一切。","",2],
+["不要跟他人比高比低，只要自己盡心盡力。","",2],
+["把心念轉過來，命運也就好轉過來。","",2],
+["操心就有事，放心便無事。","",2],
+["呼吸即是財富，活著就有希望。","",2],
+["只要心平氣和，生活便能快樂。","",2],
+["心不開朗就是苦，心境豁達就能轉苦為樂。","",2],
+["做事時多為別人想一想，犯錯時多對自己看一看。","",2],
+["與其爭取不可能得到的東西，不如善自珍惜運用所擁有的。","",2],
+["快樂，並不是來自名利的大小多少，而是來自內心的知足少欲。","",2],
+["一帆風順時，不要得意忘形；一波三折時，不必灰心喪志。","",2],
+["謙下尊上，是菩薩行者的重要功課。","",2],
+["自愛愛人，愛一切眾生；自救救人，救一切眾生。","",2],
+["利他，是不求果報及回饋的清淨心。","",2],
+["道理是拿來要求自己，不是用來苛求他人。","",2],
+["要有當別人墊腳石的心量，要有成就他人的胸襟。","",2],
+["讓人產生誤解，就是自己的不是。","",2],
+["與人相遇，一聲「我為你祝福！」就能贏得友誼，獲得平安。","",2],
+["剛強者傷人不利己，柔忍者和眾必自安。","",2],
+["和和氣氣與人相處，平平安安日子好過。","",2],
+["逢人結恩不結怨，必能和諧相處、生活愉快。","",2],
+["一個笑容，一句好話，都是廣結善緣的大布施。","",2],
+["只要少鬧一些無意義的情緒，便能少製造一些不必要的煩惱。","",2],
+["奉獻是為了報恩，懺悔是為了律己。","",2],
+["多積一點口德，少造一點口過，就是培福求福的大功德。","",2],
+["人生要在和諧中求發展，又在努力中見其希望。","",2],
+["家庭的溫暖在於互敬互愛，家庭的可貴在於互助互諒。","",2],
+["內心的苦難，增長我們的智慧；生活的苦難，增進我們的福報。","",2],
+["對於過去，無怨無悔；對於未來，積極準備；對於現在，步步踏實。","",2],
+["不要光是口說感恩，必須化為報恩的行動。","",2],
+["把自我的利害得失放下，才能有通達天地萬物的智慧。","",2],
+["人生第一要務是學做人，那就是盡心、盡力、盡責、盡份。","",2],
+["我們的環境從來沒有好過，也沒有那麼壞過，就看自己怎麼看待。","",2],
+["只要無所貪求，無所執著，即能保有尊嚴，他人是奈何不得的。","",2],
+["若能珍惜當下每一個因緣，每一個當下，都是獨一無二的。","",2],
+["說話算話，用真心講實話，用好心講好話，就是立言。","",2],
+["擁有穩定的情緒，才是立於不敗之地的基礎。","",2],
+["心不隨境，是禪定的工夫；心不離境，是智慧的作用。","",2],
+["以退為進、以默為辯、以奉獻他人為成就自己的最佳方法。","",2],
+["佛在心中，佛在口中，佛在我們的日常生活中。","",2],
+["慈悲是具有理智的感情，智慧是富有彈性的理智。","",2],
+["踏實的體驗生命，就是禪修。","",2],
+["擁有身心的健康，才是生命中最大的財富。","",2],
+["被煩惱撞著了，此時最好享受自己呼吸的感覺。","",2],
+["心中有阻礙時，眼中的世界皆不平；心中無困擾時，眼前的世界都美好。","",2],
+["生滅現象是世間常態，若能洞察生滅現象，便是智者。","",2],
+["要重視善因的培育，不要只期待美果的享受。","",2],
+["當你體認到自己的智慧不足時，智慧已經在無形中增長了。","",2],
+["當大家都在盲目地爭奪之時，你最好選擇另外一條路走。","",2],
+["星星之火足以燎原，小小善願能救世界。","",3],
+["慈悲必春風化雨，智慧當日光普照。","",3],
+["勿因有事而憂，寧為無事而喜。","",3],
+["雲門日日是好日，行腳步步履芳草。","",3],
+["危機化為轉機時，絕路走出活路人。","",3],
+["感恩心體驗生活，精進心善用生命。","",3],
+["多福少福當培福，知恩念恩必報恩。","",3],
+["感恩是終生受用的福報，懷恨乃永世糾纏的魔障。","",3],
+["真誠必有應，精勤萬事成。","",3],
+["寧以勤勉補笨拙，勿仗聰明而懈怠。","",3],
+["嚴以律己不虧損，寬以待人受益多。","",3],
+["心中不存得失想，常作世間無事人。","",3],
+["行善沒有條件。","",3],
+["珍惜生命，為自己加油。","",3],
+["隨時服務他人，終生幸福；有力不結善緣，後悔莫及。","",3],
+["慈悲心化解怨敵，智慧心驅除煩惱。","",3],
+["慚愧心增長福德，懺悔心消滅罪障。","",3],
+["人上有人，山高水長。","",3],
+["天地有作育大德，我豈無慈悲宏願。","",3],
+["救度眾生是提起，不住著相是放下。","",3],
+["漫天紅塵心勿染，遍地荊棘杖竹行。","",3],
+["有大智慧有大願，無量福德無量壽。","",3],
+["應無所住而生其心，是入慈悲門。","",3],
+["道心之中有施無畏。","",3],
+["放下萬緣時，眾生一肩挑。","",3],
+["安寧身心靈，安定家與業。","",3],
+["常念觀音菩薩，心安就有平安。","",3],
+["遇事正面解讀逆向思考，成事確立方向鍥而不捨。","",3],
+["權勢財富屬社會共享，禍福苦樂乃各人因緣。","",3],
+["誘以名利權位不動心，陷於千軍萬馬無所懼。","",3],
+["天不錯地不錯是心錯，他有理你有理我沒理。","",3],
+["學問的領域重在研究，經驗的範疇則為實踐。","",3],
+["天上人間樂與苦，自心造作自身受。","",3],
+["青山綠水廣長舌，鳥語花香說妙法。","",3],
+["教育為千秋大業，賢能乃百代楷模。","",3],
+["水深千丈終見底，山高萬里海中昇。","",3],
+["世間本無垢與淨，祇緣自起分別心。","",3],
+["天堂地獄由心造，成佛作祖心外無。","",3],
+["人生若夢誰都會說，終生作夢怎麼不醒。","",3],
+["百千計畫忙碌一生，萬緣放下前程似錦。","",3],
+["臨渴掘井緩不濟急，即時學佛即時解惑。","",3],
+["禪法即是心法，萬法由心生滅。","",3],
+["恭敬心護持三寶，清淨心弘法利生。","",3],
+["懷恩報恩恩相續，飲水思源源不絕。","",3],
+["堅韌心易度難關，長遠心可成大事。","",3],
+["你心我心同佛心，知福惜福多培福。","",3],
+["涓滴之恩湧泉以饋，一飯之施粉身相報。","",3],
+["取水飲水以水飲人，受恩謝恩用恩謝人。","",3],
+["解開愛恨情仇心結，學習慈悲喜捨心量。","",3],
+["父母之恩重於天地，三寶之德多過恆沙。","",3],
+["知恩報恩是飲水思源，恩情糾結會相互傷害。","",3],
+["布施是經營財富的價值，種福乃過手財富的原因。","",3],
+["菜根清香布衣暖，勤勞健康節儉富。","",3],
+["及時行樂乃浪漫，隨處修善積功德。","",3],
+["能中更有能中手，各自努力莫羨人。","",3],
+["聽諍言未必順耳，嚐苦味的是良藥。","",3],
+["枯旱祈降及時雨，隆冬願作送暖人。","",3],
+["才德兼備是賢良，有能無德害群馬。","",3],
+["知過即改不為恥，放下屠刀立成佛。","",3],
+["少些人我是非的執著，多點成人之美的言行。","",3],
+["守貧望富當勤儉，處亂守安不動心。","",3],
+["用平常心面對不平常之事。","",4],
+["得理讓三分，理直氣要柔。","",4],
+["後悔是煩惱，懺悔是修行。","",4],
+["有信心，有希望，就能有未來。","",4],
+["擔心、憂心沒有用，留心、用心卻是需要的。","",4],
+["心理上準備受挫折，就不怕有挫折。","",4],
+["不跟自己比，不跟他人比，只知努力於現在，隨時準備著未來。","",4],
+["不要自以為是，也不必小看自己。","",4],
+["人生的價值在於奉獻，在奉獻之中成長，廣結善緣。","",4],
+["慈悲，是對任何人不僅不去傷害他，還要去幫助他。","",4],
+["任何狀況下，對人要尊重，對事要負責，對自己要有智慧。","",4],
+["與人互動，給人空間就是給自己空間。","",4],
+["與人相處，口不出惡言，就是保護他人，也保護自己。","",4],
+["多一分奉獻心，少一點自私自利，就有平安，就會快樂。","",4],
+["賺錢不自私，有錢大家賺；大家有錢賺，才是最可靠的財富。","",4],
+["凡事盡心盡力，隨順因緣，緣熟事成。","",4],
+["行善沒有大小之分，只要抱著一個善念，心就是平安的。","",4],
+["慈悲，是怨親平等地愛護一切眾生；智慧，是恰到好處地解決一切問題。","",4],
+["放鬆身心、體驗身心，才能夠與自我和平相處。","",4],
+["病不一定苦，窮不一定苦，勞動不一定苦，心苦才是真正的苦。","",4],
+["把生病當成是一種體驗，也就不苦。","",4],
+["把不如意的事當成是有意思的體驗，就會有不同的收穫。","",4],
+["要和外在環境和諧相處，首先要跟內在的自我和平相處。","",4],
+["清楚知道自己的優缺點，瞭解生存與生命的意義，是肯定自我的開始。","",4],
+["自私自利，看起來是保障了自己，其實不然，損人者終將害己。","",4],
+["人之所以自私自利，貪得無厭，是因為缺乏安全感。","",4],
+["衝突的產生，往往是因為過度強調自我中心。","",4],
+["開花結果是自然現象，開花而不結果也是正常，這就是因緣。","",4],
+["能有因緣的認知，便能從憂苦煩惱得到解脫。","",4],
+["不論何時何地，不傷害人、不妨礙人，就是保護自己，也保護他人。","",4],
+["慈悲，是以平等、無差別、非對立的態度，來看待一切人。","",4],
+["智慧，是在任何狀況下，心平氣和地把自己歸零，處理一切事。","",4],
+["認知人生不如意事十常八九，不如意乃意料中事，就不會覺得不自在了。","",4],
+["做任何事，一定要抱持積極樂觀的態度，自己快樂，才能讓他人也快樂。","",4],
+["以厭惡、仇恨心看世界，或讓欲望無止盡地增長，都與快樂背道而馳。","",4],
+["外在環境愈是不景氣，個人愈是要保持身心健康，多做些有益於人的事。","",4],
+["人的一期生命雖然短暫，卻要發無限的悲願心。","",4],
+["為了眾生所做的一切事情，必能心想事成。","",4],
+["如果觀念正確，知道生老病死都是自然現象，就不會怨天尤人。","",4]
+];
+var custom=[];
+try{custom=JSON.parse(localStorage.getItem("zzy-custom")||"[]")}catch(e){}
+var vol="0";
+function all(){var a=Q.concat(custom);return vol==="0"?a:a.filter(function(x){return String(x[2]||5)===vol})}
+function $(id){return document.getElementById(id)}
+function dayIdx(){var d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)}
+var qi=dayIdx()%all().length, img=null, blob=null, url=null, loaded={};
+var FONT=function(s,w){return (w||"700")+" "+s+"px \"Noto Serif TC\",\"Songti TC\",\"PMingLiU\",\"Noto Serif CJK TC\",serif"};
+
+function fillSel(){
+  var s=$("qsel");s.innerHTML="";
+  all().forEach(function(q,i){var o=document.createElement("option");o.value=i;o.textContent=(i+1)+". "+q[0].slice(0,16);s.appendChild(o)});
+  s.value=qi;
+  $("today").textContent="今天的自在語：" + all()[qi][0];
+}
+
+function wrapEn(g,t,maxW){
+  var words=t.split(" "),lines=[],cur="";
+  words.forEach(function(w){var n=cur?cur+" "+w:w;if(g.measureText(n).width>maxW&&cur){lines.push(cur);cur=w}else cur=n});
+  if(cur)lines.push(cur);return lines;
+}
+function sw(g,t,sp){return g.measureText(t).width+sp*(Math.max(t.length,1)-1)}
+function spaced(g,t,cx,y,sp){
+  var x=cx-sw(g,t,sp)/2;g.textAlign="left";
+  for(var i=0;i<t.length;i++){g.fillText(t[i],x,y);x+=g.measureText(t[i]).width+sp}
+}
+
+function scan(g,W,H,bh){
+  var k=8,w=Math.round(W/k),h=Math.round(H/k),t=document.createElement("canvas");t.width=w;t.height=h;
+  var u=t.getContext("2d");u.drawImage(g.canvas,0,0,w,h);
+  var d=u.getImageData(0,0,w,h).data,L=new Float32Array(w*h),G=new Float32Array(w*h),i,x,y,p;
+  for(i=0;i<w*h;i++)L[i]=.299*d[i*4]+.587*d[i*4+1]+.114*d[i*4+2];
+  for(y=1;y<h-1;y++)for(x=1;x<w-1;x++){p=y*w+x;G[p]=Math.abs(L[p+1]-L[p-1])+Math.abs(L[p+w]-L[p-w])}
+  var rows=Math.min(h,Math.ceil((bh+60)/k)),xa=Math.round(w*.08),xb=Math.round(w*.92),best=1e9,by=0,bl=128;
+  for(y=0;y<=h-rows;y++){
+    var sg=0,sl=0,sq=0,n=0;
+    for(var r=y;r<y+rows;r++)for(x=xa;x<xb;x++){p=r*w+x;sg+=G[p];sl+=L[p];sq+=L[p]*L[p];n++}
+    var m=sl/n,sd=Math.sqrt(Math.max(0,sq/n-m*m)),sc=sg/n+.35*sd+(y/h)*6;
+    if(sc<best){best=sc;by=y;bl=m}
+  }
+  return {y:Math.max(30,by*k),l:bl};
+}
+function pickNew(){
+  var a=all(),u=[],c=[];
+  try{u=JSON.parse(localStorage.getItem("zzy-used")||"[]")}catch(e){}
+  a.forEach(function(q,i){if(u.indexOf(q[0])<0)c.push(i)});
+  if(!c.length){u=[];a.forEach(function(q,i){c.push(i)})}
+  var i=c[Math.floor(Math.random()*c.length)];u.push(a[i][0]);
+  try{localStorage.setItem("zzy-used",JSON.stringify(u))}catch(e){}
+  return i;
+}
+async function draw(){
+  if(!img)return;
+  var q=all()[qi], W=1080, H=$("ratio").value==="sq"?1080:1350;
+  var key=q[0]+"早安聖嚴法師自在語108";
+  if(!loaded[key]){try{await document.fonts.load(FONT(90),key);loaded[key]=1}catch(e){}}
+  var c=document.createElement("canvas");c.width=W;c.height=H;var g=c.getContext("2d");
+  var s=Math.max(W/img.width,H/img.height),w=img.width*s,h=img.height*s;
+  g.drawImage(img,-(w-W)*$("fx").value/100,-(h-H)*$("fy").value/100,w,h);
+  var tv=$("tone").value,dark=tv==="dark";
+  var lines=q[0].replace(/([，；。])/g,"$1\n").split("\n").filter(function(x){return x.trim()}).map(function(x){return x.trim()});
+  var maxW=W*0.84, qs=92;
+  g.font=FONT(qs);
+  var mx=Math.max.apply(null,lines.map(function(l){return sw(g,l,qs*0.06)}));
+  if(mx>maxW)qs=Math.max(48,Math.floor(qs*maxW/mx));
+  var en=[];
+  if($("en").checked&&q[1]){g.font="italic 400 32px Georgia,\"Times New Roman\",serif";en=wrapEn(g,q[1],maxW)}
+  var gs=124, qh=qs*1.38, bh=gs*1.15+30+lines.length*qh+(en.length?24+en.length*44:0)+60;
+  var auto=$("auto").checked,y0;
+  if(auto||tv==="auto"){var sc=scan(g,W,H,bh);if(tv==="auto")dark=sc.l>165;y0=auto?sc.y:Math.max(0,(H-bh)*$("ty").value/100)+30}
+  else y0=Math.max(0,(H-bh)*$("ty").value/100)+30;
+  // soft band behind text
+  var gr=g.createLinearGradient(0,y0-70,0,y0+bh+90),a=dark?"255,255,255":"10,20,40",al=dark?.35:.42;
+  gr.addColorStop(0,"rgba("+a+",0)");gr.addColorStop(.25,"rgba("+a+","+al+")");gr.addColorStop(.75,"rgba("+a+","+al+")");gr.addColorStop(1,"rgba("+a+",0)");
+  g.fillStyle=gr;g.fillRect(0,Math.max(0,y0-70),W,bh+160);
+  g.shadowColor=dark?"rgba(255,255,255,.6)":"rgba(0,0,0,.55)";g.shadowBlur=14;g.shadowOffsetY=3;
+  g.fillStyle=dark?"#2b2018":"#fff";g.textBaseline="alphabetic";
+  var y=y0+gs;
+  g.font=FONT(gs);spaced(g,"早安",W/2,y,gs*0.22);
+  y+=gs*0.15+qs*1.2;
+  g.font=FONT(qs);
+  lines.forEach(function(l){spaced(g,l,W/2,y,qs*0.06);y+=qh});
+  if(en.length){
+    y+=0;g.font="italic 400 32px Georgia,\"Times New Roman\",serif";g.textAlign="center";
+    en.forEach(function(l){g.fillText(l,W/2,y);y+=44});
+    y+=6;
+  }
+  g.font=FONT(30,"700");spaced(g,"聖嚴法師 108自在語",W/2,y+14,6);
+  c.toBlob(function(b){
+    blob=b;if(url)URL.revokeObjectURL(url);
+    url=URL.createObjectURL(b);$("out").src=url;$("dl").href=url;
+  },"image/jpeg",0.92);
+}
+
+// ---------- AI 生圖（透過 Cloudflare Worker 呼叫 OpenAI） ----------
+// ↓↓↓ 部署好 Worker 後，把網址貼在這裡 ↓↓↓
+var PROXY_URL="https://morning-ai.ddmsyf.org";
+var STYLES=[
+  ["朝陽山景","sunrise over misty mountains, golden morning light, layered ridges"],
+  ["荷花池","lotus flowers on a calm pond at dawn, soft dew, gentle reflections"],
+  ["禪意茶席","a quiet zen tea setting by a window, steam rising from a cup, morning sunlight"],
+  ["山寺晨鐘","a tranquil mountain temple courtyard in early morning, mist, old trees"],
+  ["竹林清風","a peaceful bamboo grove with soft morning sunbeams"],
+  ["水彩花卉","delicate watercolor painting of seasonal flowers, light airy palette"],
+  ["水墨山水","traditional Chinese ink wash landscape, mountains and river, soft morning tones"],
+  ["海邊日出","calm sea at sunrise, soft pastel sky, gentle waves"]
+];
+var styleIdx=0;
+(function(){
+  var box=$("styles");
+  STYLES.forEach(function(s,i){
+    var b=document.createElement("button");b.type="button";b.textContent=s[0];
+    b.setAttribute("aria-pressed",i===styleIdx?"true":"false");
+    b.onclick=function(){styleIdx=i;[].forEach.call(box.children,function(c,j){c.setAttribute("aria-pressed",j===i?"true":"false")})};
+    box.appendChild(b);
+  });
+  try{var c=localStorage.getItem("zzy-code");if(c){$("code").value=c;$("codebox").hidden=false}}catch(e){}
+})();
+
+function buildPrompt(){
+  var q=all()[qi], parts=[
+    "A beautiful, high-quality morning image for a Buddhist inspirational 'good morning' greeting card.",
+    "Scene and style: "+STYLES[styleIdx][1]+"."
+  ];
+  var ex=$("extra").value.trim();
+  if(ex)parts.push("Also include: "+ex+".");
+  if($("mood").checked)parts.push("The mood should quietly reflect the meaning of this Chinese saying, without writing it: 「"+q[0]+"」"+(q[1]?" ("+q[1]+")":"")+".");
+  parts.push("Calm, warm, hopeful atmosphere. Keep one large calm, uncluttered area (soft sky, mist or plain background) so text can be placed over it later.");
+  parts.push("Absolutely no text, letters, characters, calligraphy, watermarks, logos or signatures anywhere in the image. No close-up human faces.");
+  return parts.join(" ");
+}
+
+var busy=false;
+async function generate(){
+  if(busy)return;
+  if(/你的/.test(PROXY_URL)){$("msg").textContent="網站還沒設定 AI 中繼網址（PROXY_URL）。";return}
+  var code=$("code").value.trim();
+  if(!$("codebox").hidden&&!code){$("msg").textContent="請先輸入通關密語。";$("code").focus();return}
+  busy=true;$("gen").disabled=$("regen").disabled=true;
+  var t0=Date.now(), tick=setInterval(function(){$("msg").textContent="AI 正在畫圖⋯⋯已經過 "+Math.round((Date.now()-t0)/1000)+" 秒（通常 20–60 秒）"},1000);
+  $("msg").textContent="AI 正在畫圖⋯⋯";
+  try{
+    var hd={"Content-Type":"application/json"};if(code)hd["X-Access-Code"]=code;
+    var res=await fetch(PROXY_URL.replace(/\/$/,""),{
+      method:"POST",headers:hd,
+      body:JSON.stringify({prompt:buildPrompt(),
+        size:$("ratio").value==="sq"?"1024x1024":"1024x1536",
+        quality:$("quality").value})
+    });
+    var j=await res.json().catch(function(){return {}});
+    if(!res.ok){
+      var ec=j.error&&j.error.code;
+      if(ec==="bad_access_code"){
+        $("codebox").hidden=false;$("code").focus();
+        try{localStorage.removeItem("zzy-code")}catch(e){}
+        throw new Error(code?"通關密語不正確，請再輸入一次。":"這個網站需要通關密語，請輸入後再按一次。");
+      }
+      throw new Error((j.error&&j.error.message)||("HTTP "+res.status));
+    }
+    try{if(code)localStorage.setItem("zzy-code",code)}catch(e){}
+    var d=j.data&&j.data[0];
+    var src=d&&d.b64_json?"data:image/png;base64,"+d.b64_json:(d&&d.url);
+    if(!src)throw new Error("沒有收到圖片，請再試一次。");
+    var im=new Image();
+    await new Promise(function(ok,bad){im.onload=ok;im.onerror=function(){bad(new Error("圖片讀取失敗，請再試一次。"))};im.src=src});
+    img=im;$("fx").value=50;$("fy").value=50;
+    showResult();
+    $("msg").textContent="完成！可按「下載圖片」，或長按圖片儲存。";$("out").scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(e){
+    $("msg").textContent=(e instanceof TypeError)?"連不到 AI 中繼服務（網路問題，或 Worker 的 ALLOWED_ORIGIN 沒有包含這個網站）。":"生成失敗："+e.message;
+  }finally{
+    clearInterval(tick);busy=false;$("gen").disabled=$("regen").disabled=false;
+  }
+}
+function showResult(){
+  fillSel();
+  $("out").style.display="block";$("ctl").style.display="block";$("today").style.display="none";
+  draw();
+}
+$("gen").onclick=generate;
+$("regen").onclick=generate;
+
+$("pick").onclick=$("again").onclick=function(){$("file").click()};
+$("file").onchange=function(e){
+  var f=e.target.files&&e.target.files[0];if(!f)return;
+  var im=new Image();
+  im.onload=function(){img=im;qi=pickNew();showResult();$("msg").textContent="可按「下載圖片」，或長按圖片儲存。"};
+  im.onerror=function(){$("msg").textContent="這張照片無法讀取，請換一張試試。"};
+  im.src=URL.createObjectURL(f);
+  e.target.value="";
+};
+["ratio","tone","en","auto","ty","fx","fy"].forEach(function(id){$(id).oninput=draw});
+$("vol").onchange=function(){vol=this.value;qi=dayIdx()%Math.max(all().length,1);fillSel();draw()};
+$("qsel").onchange=function(){qi=+this.value;fillSel();draw()};
+$("prev").onclick=function(){qi=(qi-1+all().length)%all().length;fillSel();draw()};
+$("next").onclick=function(){qi=(qi+1)%all().length;fillSel();draw()};
+$("savemine").onclick=function(){
+  var raw=$("mine").value.split("\n"),B=/^\s*[\*\-•]\s+/,hasB=raw.some(function(l){return B.test(l)}),v=5,seen={},n=0;
+  Q.concat(custom).forEach(function(q){seen[q[0]]=1});
+  raw.forEach(function(l){
+    var m=!B.test(l)&&l.match(/第([一二三四])集/);
+    if(m){v="一二三四".indexOf(m[1])+1;return}
+    if(hasB&&!B.test(l))return;
+    var t=l.replace(B,"").trim();
+    if(!t||/^[一二三四五六七八九十]、/.test(t))return;
+    var p=t.split("|"),z=p[0].trim();
+    if(!z||seen[z])return;
+    seen[z]=1;custom.push([z,(p[1]||"").trim(),v]);n++;
+  });
+  try{localStorage.setItem("zzy-custom",JSON.stringify(custom))}catch(e){}
+  $("mine").value="";qi=0;fillSel();$("msg").textContent="已新增 "+n+" 則語錄。";draw();
+};
+$("share").onclick=async function(){
+  try{
+    var f=new File([blob],"morning.jpg",{type:"image/jpeg"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}
+  }catch(e){if(e&&e.name==="AbortError")return}
+  $("msg").textContent="沒有跳出分享選單。請改按「下載圖片」，或長按上方圖片選「儲存圖片」。若在預覽頁，請用瀏覽器直接開啟網站網址。";
+};
+$("open").onclick=function(){if(url){var w=window.open(url,"_blank");if(!w)$("msg").textContent="瀏覽器擋住了新分頁，請長按上方圖片儲存。"}};
+fillSel();
+</script>
+</body>
+</html>
