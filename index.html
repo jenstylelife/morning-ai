@@ -45,16 +45,13 @@ input[type=password],input[type=text]{width:100%;font:inherit;font-size:16px;col
 <div id="today"></div>
 
 <div class="card" id="aibox">
-  <b>AI 生成背景（OpenAI）</b>
+  <b>AI 生成背景</b>
   <label>畫面風格</label>
   <div class="styles" id="styles"></div>
   <label>想加的畫面細節（選填）
     <input type="text" id="extra" placeholder="例如：櫻花、小鳥、海邊">
   </label>
   <label><input type="checkbox" id="mood" checked> 參考語錄意境構圖</label>
-  <label>品質
-    <select id="quality"><option value="low">快速（便宜）</option><option value="medium" selected>標準</option><option value="high">精緻（較慢較貴）</option></select>
-  </label>
   <label id="codebox" hidden>通關密語
     <input type="password" id="code" autocomplete="off" placeholder="請輸入管理者提供的通關密語">
   </label>
@@ -422,7 +419,7 @@ async function draw(){
   },"image/jpeg",0.92);
 }
 
-// ---------- AI 生圖（透過 Cloudflare Worker 呼叫 OpenAI） ----------
+// ---------- AI 生圖（透過 Cloudflare Worker 呼叫 Cloudflare Workers AI） ----------
 // ↓↓↓ 部署好 Worker 後，把網址貼在這裡 ↓↓↓
 var PROXY_URL="https://morning-ai.ddmsyf.org";
 var STYLES=[
@@ -467,15 +464,14 @@ async function generate(){
   var code=$("code").value.trim();
   if(!$("codebox").hidden&&!code){$("msg").textContent="請先輸入通關密語。";$("code").focus();return}
   busy=true;$("gen").disabled=$("regen").disabled=true;
-  var t0=Date.now(), tick=setInterval(function(){$("msg").textContent="AI 正在畫圖⋯⋯已經過 "+Math.round((Date.now()-t0)/1000)+" 秒（通常 20–60 秒）"},1000);
+  var t0=Date.now(), tick=setInterval(function(){$("msg").textContent="AI 正在畫圖⋯⋯已經過 "+Math.round((Date.now()-t0)/1000)+" 秒"},1000);
   $("msg").textContent="AI 正在畫圖⋯⋯";
   try{
     var hd={"Content-Type":"application/json"};if(code)hd["X-Access-Code"]=code;
     var res=await fetch(PROXY_URL.replace(/\/$/,""),{
       method:"POST",headers:hd,
       body:JSON.stringify({prompt:buildPrompt(),
-        size:$("ratio").value==="sq"?"1024x1024":"1024x1536",
-        quality:$("quality").value})
+        size:$("ratio").value==="sq"?"1024x1024":"1024x1536"})
     });
     var j=await res.json().catch(function(){return {}});
     if(!res.ok){
